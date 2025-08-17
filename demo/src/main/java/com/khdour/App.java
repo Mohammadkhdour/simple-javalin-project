@@ -5,7 +5,6 @@ import java.util.Map;
 
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
-import io.javalin.util.FileUtil;
 
 /**
  * Hello world!
@@ -18,56 +17,64 @@ public class App
       private static final Map<String, String> reservations = new HashMap<>() {{
         put("saturday", "No reservation");
         put("sunday", "No reservation");
+        put("monday", "No reservation");
     }};
     public static void main( String[] args )
     {
-        // System.out.println( "Hello World!" );
-        // Javalin app = Javalin.create(config -> {
-        //     config.jetty.modifyServer(server -> {
-        //         server.setStopTimeout(5_000);
-        //     });
-        // }).start(7777);
-        // app.get("/", ctx -> ctx.result("Hello World!"));
-        // app.get("/hello/{name}", ctx -> {
-        //     String name = ctx.pathParam("name");
-        //     ctx.result("Hello " + name + "!");
-        // });
 
-        // app.events(event -> {
-        //     event.serverStarting(() -> System.out.println("Server starting on port 7777"));
-        //     event.serverStopped(() -> System.out.println("Server stopped"));
-        // });  
-
-        // app.stop();
-
-
+        // configure static file
         Javalin app = Javalin.create(config -> {
             config.staticFiles.add("/public", Location.CLASSPATH);
         });
 
+        // end point make reservation and make html response
         app.post("/make-reservation", ctx -> {
             reservations.put(ctx.formParam("day"), ctx.formParam("time"));
             ctx.html("Your reservation has been saved");
         });
 
-        app.post("/upload-example", ctx -> {
-        ctx.uploadedFiles("files").forEach(file -> {
-        FileUtil.streamToFile(file.content(), "upload/" + file.filename());
-         });
-        ctx.html("Upload successful");
+        // end point check reservation and return json response
+        app.get("/check-reservation", ctx -> {
+            ctx.json(reservations.get(ctx.queryParam("day")));
         });
 
+        // end point check all reservations and return json response
+        app.get("/check", ctx -> {
+            ctx.json(reservations);
+        });
+
+        // end point for path matching and returning html response
+        app.get("/path/*", ctx -> { 
+    ctx.html("You are here because " + ctx.path() + " matches " + ctx.matchedPath());
+        });
+
+        // end point for hello form and returning html response
         app.post("/hello", ctx -> {
             String name = ctx.formParam("name");
             String age = ctx.formParam("age");
             ctx.html("Hello " + name + "!, is your age " + age + "?");
         });
 
-        app.get("/check-reservation", ctx -> {
-            ctx.html(reservations.get(ctx.queryParam("day")));
+        // print user session ID
+        app.after(ctx -> {
+        String sessionId = ctx.req().getSession().getId();
+        System.out.println("User session ID: " + sessionId);
+    });
+
+        // print user matched and accessed path
+        app.before(ctx -> {
+            System.out.println("User matched path: " + ctx.matchedPath());
+            System.out.println("User accessed path: " + ctx.path());
         });
 
-        app.start();
+
+        app.post("/echo", ctx -> {
+            ctx.html("You said: " + ctx.body());
+        });
+
+
+
+        app.start(8000);
     }
     
 }
